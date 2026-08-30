@@ -160,7 +160,11 @@ const ffi = defineLib({
         '-llog',
         `-Wl,--version-script=${join(srcPath, 'jni/exports.map')}`,
         '-Wl,--no-undefined',
-        '-Wl,-z,max-page-size=16384'
+        '-Wl,-z,max-page-size=16384',
+        // Drop the symbol table. JNI resolves through .dynsym, which
+        // --strip-all keeps, and the debug symbols roughly double the
+        // shipped library otherwise.
+        '-Wl,--strip-all'
       ])
       build.log('done')
     }
@@ -215,6 +219,52 @@ addTask({
   }
 })
 
+/**
+ * The same xcframework, but arm64 only: an iPhone slice and an Apple-Silicon
+ * simulator slice. Skips `iphonesimulator-x86_64`, which roughly halves the
+ * iOS build for anyone who never boots an Intel simulator.
+ */
+addTask({
+  name: 'xcframework-arm64',
+  deps: ['ffi.build.iphoneos-arm64', 'ffi.build.iphonesimulator-arm64'],
+  async run(build) {
+    const platforms = (await makeIosPlatforms()).filter(
+      platform => platform.arch === 'arm64'
+    )
+
+    // One arch per SDK here, so `lipo -create` is just a copy, but going
+    // through it keeps this identical to the fat-library path above:
+    const merged: string[] = []
+    for (const sdk of new Set(platforms.map(row => row.sdk))) {
+      build.log(`Merging libraries for ${sdk}...`)
+      const sdkDir = join(build.cwd, sdk)
+      await mkdir(sdkDir, { recursive: true })
+      const output = join(sdkDir, 'libmonero-module.a')
+
+      await build.exec('lipo', [
+        '-create',
+        '-output',
+        output,
+        ...platforms
+          .filter(platform => platform.sdk === sdk)
+          .map(({ sdk, arch }) =>
+            join(build.basePath, `build/ffi-${sdk}-${arch}`, `monero-module.a`)
+          )
+      ])
+      merged.push('-library', output)
+    }
+
+    build.log('Creating XCFramework...')
+    await rm('ios/MoneroModule.xcframework', { recursive: true, force: true })
+    await build.exec('xcodebuild', [
+      '-create-xcframework',
+      ...merged,
+      '-output',
+      join(__dirname, '../ios/MoneroModule.xcframework')
+    ])
+  }
+})
+
 addTask({
   name: 'default',
   cacheTag: 'default',
@@ -223,6 +273,17 @@ addTask({
     'ffi.build.android-armeabi-v7a',
     'xcframework'
   ],
+  async run() {}
+})
+
+/**
+ * arm64 everywhere: one Android ABI plus the two arm64 iOS slices. This is
+ * what a modern phone, an Apple-Silicon simulator and the Node CLI need.
+ */
+addTask({
+  name: 'default-arm64',
+  cacheTag: 'default-arm64',
+  deps: ['ffi.build.android-arm64-v8a', 'xcframework-arm64'],
   async run() {}
 })
 
