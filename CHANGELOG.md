@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- added: The iOS build fails if any `__TEXT` section of the assembled xcframework holds code the linker will not recognize as code, so the `text_env` defect fixed in 0.5.1 cannot ship again unnoticed.
+
 ## 0.6.0 (2026-11-25)
 
 - added: `signBytes`, which signs bytes with the spend key derived from a mnemonic and returns the `SigV2` signature for the wallet's primary address. It needs no open wallet, so it works on both backends.
