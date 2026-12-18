@@ -58,9 +58,12 @@ interface PackConfig {
 }
 
 /**
- * A native module, built on a Mac: `npm pack`'s prepack runs
- * scripts/build-native.ts, which builds the Android libraries with the NDK
- * and the iOS xcframework with Xcode, so the tarball carries both. cmake
+ * A native module, built on a Mac. Its binaries come from the
+ * build-native-* scripts, which npm runs only before a publish
+ * (prepublishOnly), so they run here before `npm pack`: build-native-arm64
+ * runs scripts/build-native.ts for the arm64 Android libraries and the
+ * iOS xcframework, and build-native-host builds the macOS Node addon into
+ * prebuilds/ with node-gyp, so the tarball carries all three. cmake
  * comes from the Android SDK and llvm-objcopy from NDK r29 (older ones
  * refuse its wildcard localize on Mach-O objects), linked into
  * .mason-bin. libzmq's autogen.sh needs autotools, which a builder Mac may
@@ -79,7 +82,9 @@ export const PACK: PackConfig = {
     'test -x .mason-tools/bin/autoreconf || (mkdir -p .mason-tools/src && cd .mason-tools/src && curl -fsSLO --retry 3 --retry-all-errors https://ftp.gnu.org/gnu/autoconf/autoconf-2.73.tar.gz && echo "259ddfa3bddc799cfb81489cc0f17dfdf1bd6d1505dda53c0f45ff60d6a4f9a7  autoconf-2.73.tar.gz" | shasum -a 256 -c - && tar -xf autoconf-2.73.tar.gz && cd autoconf-2.73 && { ./configure --quiet --prefix="$(cd ../.. && pwd)" || { grep -n -B2 -A6 -E "error|ld:|cannot" config.log | head -n 80; exit 1; }; } && make -s && make -s install)',
     'test -x .mason-tools/bin/automake || (mkdir -p .mason-tools/src && cd .mason-tools/src && curl -fsSLO --retry 3 --retry-all-errors https://ftp.gnu.org/gnu/automake/automake-1.20.tar.xz && echo "f6f34dad4cbe395715762b0710f7c511e39bd5cf777e6b95818ccbecf7714248  automake-1.20.tar.xz" | shasum -a 256 -c - && tar -xf automake-1.20.tar.xz && cd automake-1.20 && { ./configure --quiet --prefix="$(cd ../.. && pwd)" || { grep -n -B2 -A6 -E "error|ld:|cannot" config.log | head -n 80; exit 1; }; } && make -s && make -s install)',
     'test -x .mason-tools/bin/libtoolize || (mkdir -p .mason-tools/src && cd .mason-tools/src && curl -fsSLO --retry 3 --retry-all-errors https://ftp.gnu.org/gnu/libtool/libtool-2.6.2.tar.xz && echo "2ef1067c16c97db930fd740cc9bc3d3ba9a583804ae5ac42cc3e8719e49e191e  libtool-2.6.2.tar.xz" | shasum -a 256 -c - && tar -xf libtool-2.6.2.tar.xz && cd libtool-2.6.2 && { ./configure --quiet --prefix="$(cd ../.. && pwd)" || { grep -n -B2 -A6 -E "error|ld:|cannot" config.log | head -n 80; exit 1; }; } && make -s && make -s install)',
-    'test -x .mason-tools/bin/pkg-config || (mkdir -p .mason-tools/src && cd .mason-tools/src && curl -fsSLO --retry 3 --retry-all-errors https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz && echo "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4  pkgconf-3.0.11.tar.xz" | shasum -a 256 -c - && tar -xf pkgconf-3.0.11.tar.xz && cd pkgconf-3.0.11 && { ./configure --quiet --prefix="$(cd ../.. && pwd)" || { grep -n -B2 -A6 -E "error|ld:|cannot" config.log | head -n 80; exit 1; }; } && make -s && make -s install && ln -sf pkgconf ../../bin/pkg-config)'
+    'test -x .mason-tools/bin/pkg-config || (mkdir -p .mason-tools/src && cd .mason-tools/src && curl -fsSLO --retry 3 --retry-all-errors https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz && echo "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4  pkgconf-3.0.11.tar.xz" | shasum -a 256 -c - && tar -xf pkgconf-3.0.11.tar.xz && cd pkgconf-3.0.11 && { ./configure --quiet --prefix="$(cd ../.. && pwd)" || { grep -n -B2 -A6 -E "error|ld:|cannot" config.log | head -n 80; exit 1; }; } && make -s && make -s install && ln -sf pkgconf ../../bin/pkg-config)',
+    'npm run build-native-arm64',
+    'npm run build-native-host'
   ],
   tools: {
     node: '22',
