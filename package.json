@@ -43,7 +43,7 @@
     "prepare": "husky && rimraf lib && tsc",
     "prepublishOnly": "npm run build-native-arm64 && npm run build-native-host",
     "smoke-node": "node -r sucrase/register ./scripts/smoke-node.ts",
-    "test": "node -r sucrase/register --test Masonfile.test.ts scripts/utils/patch.test.ts scripts/libraries/lwsfPatches.test.ts scripts/libraries/moneroPatches.test.ts",
+    "test": "node -r sucrase/register --test Masonfile.test.ts scripts/utils/patch.test.ts scripts/libraries/lwsfPatches.test.ts scripts/libraries/moneroPatches.test.ts scripts/nodeAddress.test.ts",
     "types.masonfile": "tsc -p tsconfig.masonfile.json"
   },
   "devDependencies": {
