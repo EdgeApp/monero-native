@@ -190,7 +190,8 @@ export function setup(m: Setup): void {
       } else {
         w.stage('test', {
           on: LINUX,
-          tools: { node: PACK.tools.node ?? '22' },
+          // g++ is for scripts/nodeAddress.test.ts:
+          tools: { node: PACK.tools.node ?? '22', apt: ['g++'] },
           timeout: '1h',
           activityTimeout: '20m',
           run: runTests

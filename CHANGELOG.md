@@ -3,6 +3,10 @@
 ## Unreleased
 
 - added: The iOS build fails if any `__TEXT` section of the assembled xcframework holds code the linker will not recognize as code, so the `text_env` defect fixed in 0.5.1 cannot ship again unnoticed.
+- added: `hasWalletServers` native method, which says that each wallet keeps its own server address.
+- changed: Keep the server address per wallet, from `openWallet` until it closes, so a light wallet keeps updating when Nym is on and another Monero wallet uses a different server. `setNymEnabled` ignores its `baseUrl` argument.
+- changed: Ignore letter case and surrounding white space in the scheme of a light wallet server address, such as `HTTPS://`.
+- changed: Keep the light wallet settings per wallet. Each light wallet keeps the settings given before its `openWallet`, until it closes.
 
 ## 0.6.0 (2026-11-25)
 
